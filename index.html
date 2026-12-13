@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Little Kitchen Academy Time</title>
-<meta name="claude:search" content="Little Kitchen Academy Time is a vegetarian arcade platform game in the style of classic food-stacking ladder-and-maze games, with its own theme song. You guide a young chef along counters and ladders, walking over ingredients to drop quesadillas, lasagna, pancakes and pizza onto plates while dodging kitchen mess-makers. It has a small three-meal kitchen for narrow phone screens and a wide four-meal kitchen for unfolded or large screens, touch joystick or D-pad, game controller and keyboard support, invertible controls and a built-in manual.">
+<meta name="claude:search" content="Little Kitchen Academy Time is a vegetarian arcade platform game in the style of classic food-stacking ladder-and-maze games, with two versions of its own theme song that alternate by level. You guide a young chef along counters and ladders, walking over ingredients to drop quesadillas, lasagna, pancakes and pizza onto plates while dodging kitchen mess-makers. It has a small three-meal kitchen for narrow phone screens and a wide four-meal kitchen for unfolded or large screens, touch joystick or D-pad, game controller and keyboard support, invertible controls and a built-in manual.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -199,7 +199,7 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
     <div class="opt"><div class="t"><b>Swap sides</b><span>Puts the Spice button on the left and movement on the right.</span></div><button class="tg" data-tg="swap" data-hint="Swap the two touch controls" data-hp="left" aria-label="Swap sides"></button></div>
     <div class="sh">KITCHEN AND SOUND</div>
     <div class="opt"><div class="t"><b>Kitchen size</b><span>Auto picks Pocket for the closed screen and Grand for the open screen. Applies from the next level.</span></div><div class="seg" data-seg="kitchen"><button data-v="auto" data-hint="Match the screen" data-hp="left">Auto</button><button data-v="pocket" data-hint="Three meals, 13 columns" data-hp="left">Pocket</button><button data-v="grand" data-hint="Four meals, 17 columns" data-hp="left">Grand</button></div></div>
-    <div class="opt"><div class="t"><b>Music</b><span>The Little Kitchen Academy song, on a loop while you play.</span></div><button class="tg" data-tg="music" data-hint="Turn the song on or off" data-hp="left" aria-label="Music"></button></div>
+    <div class="opt"><div class="t"><b>Music</b><span>Two versions of the Little Kitchen Academy song, swapping every level.</span></div><button class="tg" data-tg="music" data-hint="Turn the song on or off" data-hp="left" aria-label="Music"></button></div>
     <div class="opt"><div class="t"><b>Sound effects</b><span>Kitchen bleeps and bloops.</span></div><button class="tg" data-tg="sound" data-hint="Turn sound on or off" data-hp="left" aria-label="Sound"></button></div>
     <div class="opt"><div class="t"><b>Best score</b><span>Currently <span id="sBest">0</span>.</span></div><button class="btn warn" id="sReset" style="padding:9px 14px;font-size:13px" data-hint="Erase the saved best score" data-hp="upleft">Reset</button></div>
     <div class="fine">Little Kitchen Academy Time, version <span class="ver"></span></div>
@@ -479,6 +479,7 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
         <div class="srow"><b>Swap sides</b><div class="tags"><span>Off</span><span>On</span></div></div>
         <div class="srow"><b>Kitchen size</b><div class="tags"><span>Auto</span><span>Pocket</span><span>Grand</span></div></div>
         <div class="srow"><b>Music</b><div class="tags"><span>On</span><span>Off</span></div></div>
+        <p style="margin:2px 0 8px;font-size:15px;color:var(--mute)">Two versions of the theme song take turns: one on odd levels, the other on even levels.</p>
         <div class="srow"><b>Sound effects</b><div class="tags"><span>On</span><span>Off</span></div></div>
         <div class="srow"><b>Best score</b><div class="tags"><span>Reset (asks first)</span></div></div>
         <button class="btn" id="mSet" data-hint="Open the Settings window" data-hp="up">Open Settings</button>
@@ -500,6 +501,7 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
 <div id="toast"></div>
 <img id="wbird" src="mark.png" alt="" style="display:none">
 <audio id="bgm" src="song.mp3" loop preload="auto"></audio>
+<audio id="bgm2" src="song2.mp3" loop preload="auto"></audio>
 
 <div id="err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#7a1f1f;color:#fff;font:600 13px system-ui,sans-serif;padding:10px 12px;border-radius:10px"></div>
 <script>
@@ -508,7 +510,7 @@ window.addEventListener('error',function(e){var d=document.getElementById('err')
 <script>
 (()=>{'use strict';
 {const nj=document.getElementById('nojs');if(nj)nj.remove();}
-const VERSION='1.8';
+const VERSION='1.9';
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e=>e.textContent=VERSION);
 
@@ -593,6 +595,7 @@ const kitName=k=>k==='grand'?'Grand Kitchen':'Pocket Kitchen';
 
 function newGame(){G.level=1;G.score=0;G.lives=3;G.spice=5;G.nextLife=10000;startLevel();}
 function startLevel(){
+ try{setTrack(G.level);}catch(e){}
  B=build(G.level,wantKind());G.pieces=makePieces(B);G.treat=null;G.treatT=12+Math.random()*8;G.pops=[];
  const cnt=Math.min(6,(B.kind==='grand'?4:3)+Math.floor((G.level-1)/2));
  const base=Math.min(3.5,2.05+0.17*(G.level-1));G.en=[];
@@ -744,8 +747,11 @@ const sfx={
 };
 
 /* ---------- theme song ---------- */
-const bgm=$('bgm'),MUSIC_VOL=0.28;let musicGain=null;try{bgm.volume=MUSIC_VOL}catch(e){}
-function musicRoute(){if(musicGain||!AC)return;try{const src=AC.createMediaElementSource(bgm);musicGain=AC.createGain();musicGain.gain.value=MUSIC_VOL;src.connect(musicGain);musicGain.connect(AC.destination);try{bgm.volume=1}catch(e){}}catch(e){musicGain=null;}}
+/* two versions of the theme song: odd levels play the first, even levels the second */
+const tracks=[$('bgm'),$('bgm2')],MUSIC_VOL=0.28;let musicGain=null,bgm=tracks[0];tracks.forEach(t=>{try{t.volume=MUSIC_VOL}catch(e){}});
+function trackFor(lv){return tracks[(lv-1)%2];}
+function setTrack(lv){const t=trackFor(lv);if(t===bgm)return;try{bgm.pause()}catch(e){}bgm=t;try{bgm.currentTime=0}catch(e){}}
+function musicRoute(){if(musicGain||!AC)return;try{const gn=AC.createGain();gn.gain.value=MUSIC_VOL;gn.connect(AC.destination);tracks.forEach(t=>{const src=AC.createMediaElementSource(t);src.connect(gn);try{t.volume=1}catch(e){}});musicGain=gn;}catch(e){musicGain=null;}}
 function music(){const want=S.music&&!document.hidden&&!anyWin()&&(G.state==='ready'||G.state==='play'||G.state==='dying'||G.state==='clear');
  if(want&&bgm.paused){const pr=bgm.play();if(pr&&pr.catch)pr.catch(()=>{});}else if(!want&&!bgm.paused)bgm.pause();}
 
@@ -762,7 +768,7 @@ $('askNo').onclick=()=>closeWin('wAsk');
 $('askYes').onclick=()=>{closeWin('wAsk');if(askCb)askCb();};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeWin(b.dataset.close)));
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200);}
-function play(){wake();closeWin('wTitle');closeWin('wOver');try{bgm.currentTime=0}catch(e){}newGame();sfx.start();music();}
+function play(){wake();closeWin('wTitle');closeWin('wOver');tracks.forEach(t=>{try{t.pause();t.currentTime=0}catch(e){}});bgm=tracks[0];newGame();sfx.start();music();}
 function pause(){if((G.state==='play'||G.state==='ready')&&!anyWin())openWin('wPause');}
 function toMenu(){closeWin('wPause');closeWin('wOver');G.state='title';G.banner='';saveBest();openWin('wTitle');}
 $('tPlay').onclick=play;$('oAgain').onclick=play;$('oMenu').onclick=toMenu;
@@ -1128,7 +1134,7 @@ function frame(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;pollPad();
  music();try{render();}catch(e){showErr(e);}requestAnimationFrame(frame);}
 /* attract-mode board behind the title */
 G.pieces=makePieces(B);syncSet();hud();layout();syncTitle();requestAnimationFrame(frame);
-window.__lkat={get musicGain(){return musicGain},bgm,G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
+window.__lkat={get musicGain(){return musicGain},get bgm(){return bgm},tracks,G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
 })();
 </script>
 </body>
