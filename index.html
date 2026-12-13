@@ -135,7 +135,7 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
 .tag{color:var(--mute);font-size:13.5px;margin:6px 0 8px;font-weight:600}
 #hero{width:100%;height:70px;display:block;margin:2px 0 12px}
 .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-/* "Super Cool iPhone Duo Version" badge: only on the unfolded iPhone Duo held in landscape (body.duo-open is set by duoCheck) */
+/* "Super Cool iPhone Duo Edition" badge: only on the unfolded iPhone Duo held in landscape (body.duo-open is set by duoCheck) */
 #duoBadge{display:none}
 body.duo-open.land #duoBadge{display:block;width:400px;height:112px;margin:14px auto 18px;transform:rotate(-5deg)}
 /* unfolded Duo in landscape: the same single-column card as iPad landscape, scaled down as a whole to fit (--tz is set by duoFit) */
@@ -148,7 +148,7 @@ body.duo-open.land #wTitle .win{max-height:none;flex:none;scale:var(--tz,1)}
   <h1 class="logo"><span class="l1">Little Kitchen</span><span class="l2">Academy</span><span class="l3">Time</span></h1>
   <p class="motto">Changing Lives From Scratch</p>
   <p class="tag">A vegetarian kitchen caper. Stack the meals, dodge the mess.</p>
-  <canvas id="duoBadge" role="img" aria-label="Super Cool iPhone Duo Version"></canvas>
+  <canvas id="duoBadge" role="img" aria-label="Super Cool iPhone Duo Edition"></canvas>
   <canvas id="hero"></canvas>
   <div class="col">
     <button class="btn pri" id="tPlay" data-hint="Start a new game (Enter)">Play</button>
@@ -512,6 +512,8 @@ body.duo-open.land #wTitle .win{max-height:none;flex:none;scale:var(--tz,1)}
 
 <style>#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);background:#0b131c;border:1px solid var(--line);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;z-index:400;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1}</style>
 <div id="toast"></div>
+<style>#updBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:450;display:none;align-items:center;gap:10px;background:#0b131c;border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 16px;color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}#updBar.on{display:flex}#updBar button{border:0;border-radius:999px;background:var(--accent);color:#3a1a05;font-weight:800;padding:8px 14px}</style>
+<div id="updBar"><span>New version ready</span><button id="updGo" data-hint="Save your best score and load the new version" data-hp="up">Reload</button></div>
 <img id="wbird" src="mark.png" alt="" style="display:none">
 <audio id="bgm" src="song.mp3" loop preload="auto"></audio>
 <audio id="bgm2" src="song2.mp3" loop preload="auto"></audio>
@@ -523,7 +525,7 @@ window.addEventListener('error',function(e){var d=document.getElementById('err')
 <script>
 (()=>{'use strict';
 {const nj=document.getElementById('nojs');if(nj)nj.remove();}
-const VERSION='1.12';
+const VERSION='1.13';
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e=>e.textContent=VERSION);
 
@@ -789,6 +791,7 @@ function topWin(){let t=null,z=-1;document.querySelectorAll('.scrim.open').forEa
 let askCb=null;
 function ask(title,body,yes,cb){$('askT').textContent=title;$('askB').textContent=body;$('askYes').textContent=yes;askCb=cb;openWin('wAsk');}
 $('askNo').onclick=()=>closeWin('wAsk');
+$('updGo').onclick=()=>{saveBest();location.reload();};
 $('askYes').onclick=()=>{closeWin('wAsk');if(askCb)askCb();};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeWin(b.dataset.close)));
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200);}
@@ -830,6 +833,19 @@ addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&t
 addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)kb[k]=0;});
 addEventListener('blur',()=>{kb.l=kb.r=kb.u=kb.d=0;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveBest();pause();}music();});
+/* self-update: a Home Screen copy can stay suspended in memory and keep showing an old version.
+   When the game opens or comes back to the front, it checks the published page's version;
+   if it's newer, it reloads straight away on the menu, or offers a Reload button mid-game. */
+let updChecking=false,updAt=0;
+function verNum(v){return String(v).split('.').map(n=>parseInt(n,10)||0);}
+function verNewer(a,b){const x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
+function checkUpdate(){if(updChecking||!/^https?:$/.test(location.protocol))return;const now=Date.now();if(now-updAt<20000)return;updAt=now;updChecking=true;
+ fetch(location.pathname+'?v='+now,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VERSION='([0-9.]+)'/);if(m&&verNewer(m[1],VERSION))updateReady(m[1]);}).catch(()=>{}).finally(()=>{updChecking=false;});}
+function updateReady(v){saveBest();if(G.state==='title'||G.state==='over'){location.reload();return;}const b=$('updBar');if(b){b.querySelector('span').textContent='Version '+v+' is ready';b.classList.add('on');}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate();});
+addEventListener('focus',checkUpdate);
+setTimeout(checkUpdate,1500);
 /* touch stick / d-pad */
 const stick=$('stick'),knob=$('knob');let sid=null;
 function stickAt(e){const r=stick.getBoundingClientRect(),hx=r.width/2;let dx=(e.clientX-r.left-hx)/hx,dy=(e.clientY-r.top-hx)/hx;const m=Math.hypot(dx,dy);
@@ -869,7 +885,7 @@ function pollPad(){let pads=[];try{pads=navigator.getGamepads?navigator.getGamep
  if(st&&!gp.st){wake();if(isOpen('wPause'))closeWin('wPause');else pause();}
  gp.b=b;gp.st=st;}
 
-/* ---------- unfolded iPhone Duo: "Super Cool iPhone Duo Version" title badge ---------- */
+/* ---------- unfolded iPhone Duo: "Super Cool iPhone Duo Edition" title badge ---------- */
 /* Apple's spec: unfolded inner display 1878 x 2670 px (folded outer display is 1398 x 2034) */
 const DUO={on:false,raf:0};
 function duoCheck(){const d=window.devicePixelRatio||1,a=Math.round(screen.width*d),b=Math.round(screen.height*d),lo=Math.min(a,b),hi=Math.max(a,b);
@@ -885,7 +901,7 @@ try{DUO.still=matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}
 const duoDraw=(function(){
  const W=400,H=112,cvb=$('duoBadge'),c=cvb.getContext('2d'),k=Math.min(Math.max(window.devicePixelRatio||1,2),3);cvb.width=W*k;cvb.height=H*k;
  const FD={S:'01111 10000 10000 01110 00001 00001 11110',U:'10001 10001 10001 10001 10001 10001 01110',P:'11110 10001 10001 11110 10000 10000 10000',E:'11111 10000 10000 11110 10000 10000 11111',R:'11110 10001 10001 11110 10100 10010 10001',C:'01110 10001 10000 10000 10000 10001 01110',O:'01110 10001 10001 10001 10001 10001 01110',L:'10000 10000 10000 10000 10000 10000 11111',D:'11110 10001 10001 10001 10001 10001 11110',V:'10001 10001 10001 10001 10001 01010 00100',
-  i:'00100 00000 01100 00100 00100 00100 01110',h:'10000 10000 10110 11001 10001 10001 10001',o:'00000 00000 01110 10001 10001 10001 01110',n:'00000 00000 10110 11001 10001 10001 10001',e:'00000 00000 01110 10001 11111 10000 01110',u:'00000 00000 10001 10001 10001 10011 01101',r:'00000 00000 10110 11001 10000 10000 10000',s:'00000 00000 01111 10000 01110 00001 11110'};
+  i:'00100 00000 01100 00100 00100 00100 01110',h:'10000 10000 10110 11001 10001 10001 10001',o:'00000 00000 01110 10001 10001 10001 01110',n:'00000 00000 10110 11001 10001 10001 10001',e:'00000 00000 01110 10001 11111 10000 01110',u:'00000 00000 10001 10001 10001 10011 01101',r:'00000 00000 10110 11001 10000 10000 10000',s:'00000 00000 01111 10000 01110 00001 11110',d:'00001 00001 01101 10011 10001 10011 01101',t:'01000 01000 11100 01000 01000 01001 00110'};
  const GOLD=['#fff6c9','#ffe98a','#ffd94a','#ffc93a','#ffb52e','#ff9a2a','#f57f1f'],NAVY='#0e1826';
  /* lit cells of a line of text: [x,y,row,column,charIndex]; prop = proportional spacing with a gap of g cells */
  function cells(str,cx,y,cell,prop,g){const out=[],pos=[];let p=0;
@@ -893,7 +909,7 @@ const duoDraw=(function(){
    if(!prop){pos.push([p,0,gl]);p+=6;}else if(!gl){pos.push([p,0,null]);p+=3;}else{pos.push([p,lo,gl]);p+=hi-lo+1+g;}}
   const w=(p-(prop?g:1))*cell,x0=Math.round(cx-w/2);
   pos.forEach((a,i)=>{if(a[2])for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(a[2][r][q]==='1')out.push([x0+(a[0]-a[1]+q)*cell,y+r*cell,r,a[0]-a[1]+q,i]);});return out;}
- const A=cells('SUPER COOL',200,14,6,false,1),B2=cells('iPhone Duo Version',200,82,3,true,2);
+ const A=cells('SUPER COOL',200,14,6,false,1),B2=cells('iPhone Duo Edition',200,82,3,true,2);
  const layer=()=>{const l=document.createElement('canvas');l.width=W*k;l.height=H*k;const q=l.getContext('2d');q.scale(k,k);return[l,q];};
  /* big line: navy outline, orange-red drop shadow, gold-to-orange fill */
  const[L1,q1]=layer();q1.fillStyle=NAVY;for(const a of A){q1.fillRect(a[0]-3,a[1]-3,12,12);q1.fillRect(a[0]+1,a[1]+1,12,12);}
@@ -1226,7 +1242,7 @@ function frame(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;pollPad();
  music();try{render();}catch(e){showErr(e);}requestAnimationFrame(frame);}
 /* attract-mode board behind the title */
 G.pieces=makePieces(B);syncSet();hud();layout();syncTitle();requestAnimationFrame(frame);
-window.__lkat={levelClear,get musicGain(){return musicGain},get bgm(){return bgm},tracks,G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
+window.__lkat={levelClear,checkUpdate:()=>{updAt=0;checkUpdate();},get musicGain(){return musicGain},get bgm(){return bgm},tracks,G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
 })();
 </script>
 </body>
