@@ -135,6 +135,11 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
 .tag{color:var(--mute);font-size:13.5px;margin:6px 0 8px;font-weight:600}
 #hero{width:100%;height:70px;display:block;margin:2px 0 12px}
 .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+/* "Super Cool iPhone Duo Version" badge: only on the unfolded iPhone Duo held in landscape (body.duo-open is set by duoCheck) */
+#duoBadge{display:none}
+body.duo-open.land #duoBadge{display:block;width:400px;height:112px;margin:14px auto 18px;transform:rotate(-5deg)}
+/* unfolded Duo in landscape: the same single-column card as iPad landscape, scaled down as a whole to fit (--tz is set by duoFit) */
+body.duo-open.land #wTitle .win{max-height:none;flex:none;scale:var(--tz,1)}
 .chip{font-size:12px;font-weight:700;color:#cfe0f0;background:#17263680;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 </style>
 <div class="scrim open" id="wTitle"><div class="win"><div class="wb">
@@ -143,6 +148,7 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
   <h1 class="logo"><span class="l1">Little Kitchen</span><span class="l2">Academy</span><span class="l3">Time</span></h1>
   <p class="motto">Changing Lives From Scratch</p>
   <p class="tag">A vegetarian kitchen caper. Stack the meals, dodge the mess.</p>
+  <canvas id="duoBadge" role="img" aria-label="Super Cool iPhone Duo Version"></canvas>
   <canvas id="hero"></canvas>
   <div class="col">
     <button class="btn pri" id="tPlay" data-hint="Start a new game (Enter)">Play</button>
@@ -517,7 +523,7 @@ window.addEventListener('error',function(e){var d=document.getElementById('err')
 <script>
 (()=>{'use strict';
 {const nj=document.getElementById('nojs');if(nj)nj.remove();}
-const VERSION='1.10';
+const VERSION='1.11';
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e=>e.textContent=VERSION);
 
@@ -791,7 +797,7 @@ function syncSet(){document.querySelectorAll('[data-tg]').forEach(b=>b.setAttrib
  $('sBest').textContent=best.toLocaleString();}
 document.querySelectorAll('[data-tg]').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.tg]=!S[b.dataset.tg];saveS();syncSet();layout();if(b.dataset.tg==='sound'&&S.sound){wake();sfx.step();}}));
 document.querySelectorAll('[data-seg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{S[g.dataset.seg]=b.dataset.v;saveS();syncSet();layout();syncTitle();})));
-function syncTitle(){$('tKit').textContent=kitName(wantKind());$('tBest').textContent='Best '+best.toLocaleString();$('tPadc').textContent=padSeen?'Controller ready':'No controller';}
+function syncTitle(){duoFit();$('tKit').textContent=kitName(wantKind());$('tBest').textContent='Best '+best.toLocaleString();$('tPadc').textContent=padSeen?'Controller ready':'No controller';}
 
 function hud(){$('hScore').textContent=G.score.toLocaleString();$('hBest').textContent=Math.max(best,G.score).toLocaleString();
  $('hLvl').textContent='LEVEL '+G.level+' · '+(B.kind==='grand'?'GRAND':'POCKET');$('hRec').textContent=B.rec.name;
@@ -852,10 +858,57 @@ function pollPad(){let pads=[];try{pads=navigator.getGamepads?navigator.getGamep
  if(st&&!gp.st){wake();if(isOpen('wPause'))closeWin('wPause');else pause();}
  gp.b=b;gp.st=st;}
 
+/* ---------- unfolded iPhone Duo: "Super Cool iPhone Duo Version" title badge ---------- */
+/* Apple's spec: unfolded inner display 1878 x 2670 px (folded outer display is 1398 x 2034) */
+const DUO={on:false,raf:0};
+function duoCheck(){const d=window.devicePixelRatio||1,a=Math.round(screen.width*d),b=Math.round(screen.height*d),lo=Math.min(a,b),hi=Math.max(a,b);
+ DUO.on=Math.abs(lo-1878)<=4&&Math.abs(hi-2670)<=4;document.body.classList.toggle('duo-open',DUO.on);
+ if(DUO.on&&!DUO.raf&&!window.__duoManual)DUO.raf=requestAnimationFrame(duoTick);}
+function duoTick(ts){DUO.raf=0;if(!DUO.on||window.__duoManual)return;if($('wTitle').classList.contains('open'))duoDraw(DUO.still?0.05:ts/1000);if(!DUO.still)DUO.raf=requestAnimationFrame(duoTick);}
+/* landscape on the unfolded Duo: shrink the whole title card so it fits the screen height with no scrolling */
+function duoFit(){const w=document.querySelector('#wTitle .win'),sc=$('wTitle');if(!(DUO.on&&document.body.classList.contains('land'))){w.style.removeProperty('--tz');return;}
+ if(!w.offsetHeight)return;const cs=getComputedStyle(sc),avail=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+ w.style.setProperty('--tz',Math.min(1,Math.floor(avail/w.offsetHeight*1000)/1000));}
+try{DUO.still=matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}
+/* everything static is pre-rendered once at load (lettering and its glow), so the badge appears with no wait */
+const duoDraw=(function(){
+ const W=400,H=112,cvb=$('duoBadge'),c=cvb.getContext('2d'),k=Math.min(Math.max(window.devicePixelRatio||1,2),3);cvb.width=W*k;cvb.height=H*k;
+ const FD={S:'01111 10000 10000 01110 00001 00001 11110',U:'10001 10001 10001 10001 10001 10001 01110',P:'11110 10001 10001 11110 10000 10000 10000',E:'11111 10000 10000 11110 10000 10000 11111',R:'11110 10001 10001 11110 10100 10010 10001',C:'01110 10001 10000 10000 10000 10001 01110',O:'01110 10001 10001 10001 10001 10001 01110',L:'10000 10000 10000 10000 10000 10000 11111',D:'11110 10001 10001 10001 10001 10001 11110',V:'10001 10001 10001 10001 10001 01010 00100',
+  i:'00100 00000 01100 00100 00100 00100 01110',h:'10000 10000 10110 11001 10001 10001 10001',o:'00000 00000 01110 10001 10001 10001 01110',n:'00000 00000 10110 11001 10001 10001 10001',e:'00000 00000 01110 10001 11111 10000 01110',u:'00000 00000 10001 10001 10001 10011 01101',r:'00000 00000 10110 11001 10000 10000 10000',s:'00000 00000 01111 10000 01110 00001 11110'};
+ const GOLD=['#fff6c9','#ffe98a','#ffd94a','#ffc93a','#ffb52e','#ff9a2a','#f57f1f'],NAVY='#0e1826';
+ /* lit cells of a line of text: [x,y,row,column,charIndex]; prop = proportional spacing with a gap of g cells */
+ function cells(str,cx,y,cell,prop,g){const out=[],pos=[];let p=0;
+  for(const ch of str){const gl=FD[ch]?FD[ch].split(' '):null;let lo=5,hi=-1;if(gl)for(const row of gl)for(let q=0;q<5;q++)if(row[q]==='1'){lo=Math.min(lo,q);hi=Math.max(hi,q);}
+   if(!prop){pos.push([p,0,gl]);p+=6;}else if(!gl){pos.push([p,0,null]);p+=3;}else{pos.push([p,lo,gl]);p+=hi-lo+1+g;}}
+  const w=(p-(prop?g:1))*cell,x0=Math.round(cx-w/2);
+  pos.forEach((a,i)=>{if(a[2])for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(a[2][r][q]==='1')out.push([x0+(a[0]-a[1]+q)*cell,y+r*cell,r,a[0]-a[1]+q,i]);});return out;}
+ const A=cells('SUPER COOL',200,14,6,false,1),B2=cells('iPhone Duo Version',200,82,3,true,2);
+ const layer=()=>{const l=document.createElement('canvas');l.width=W*k;l.height=H*k;const q=l.getContext('2d');q.scale(k,k);return[l,q];};
+ /* big line: navy outline, orange-red drop shadow, gold-to-orange fill */
+ const[L1,q1]=layer();q1.fillStyle=NAVY;for(const a of A){q1.fillRect(a[0]-3,a[1]-3,12,12);q1.fillRect(a[0]+1,a[1]+1,12,12);}
+ q1.fillStyle='#c2410c';for(const a of A)q1.fillRect(a[0]+4,a[1]+4,6,6);for(const a of A){q1.fillStyle=GOLD[a[2]];q1.fillRect(a[0],a[1],6,6);}
+ /* its orange glow (canvas shadow blur, which Safari supports) */
+ const[M,qm]=layer();qm.fillStyle='#ff8a3d';for(const a of A)qm.fillRect(a[0]-3,a[1]-3,12,12);
+ const[GL,qg]=layer();qg.setTransform(1,0,0,1,0,0);qg.shadowColor='#ff8a3d';qg.shadowBlur=11*k;qg.drawImage(M,0,0);qg.drawImage(M,0,0);
+ const SP=[[10,20,0],[390,16,3],[22,54,6],[384,52,1],[46,6,4],[356,5,8]];
+ return function(t){c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);
+  const p=Math.exp(-((t%0.5)/0.5)*3.2),z=1+0.05*p,sw=((t%2)/2)*84-12;
+  c.save();c.translate(200,35);c.scale(z,z);c.translate(-200,-35);
+  c.globalAlpha=0.45+0.55*p;c.drawImage(GL,0,0,W,H);c.globalAlpha=1;c.drawImage(L1,0,0,W,H);
+  c.fillStyle='#fff';for(const a of A)if(Math.abs(a[3]-a[2]*0.6-sw)<2.2)c.fillRect(a[0],a[1],6,6);c.restore();
+  for(const s of SP){const q=((t*15+s[2]*2)%10+10)%10;if(q>6)continue;const u=q<2?2:q<5?3:2;c.fillStyle=s[2]%2?'#fff':'#ffe98a';c.fillRect(s[0]-u/2,s[1]-u*2.5,u,u*5);c.fillRect(s[0]-u*2.5,s[1]-u/2,u*5,u);}
+  /* small line: white with a pink shadow, riding a gentle wave */
+  const dy=i=>Math.round(Math.sin(t*Math.PI*2-i*0.55)*2.5);
+  c.fillStyle=NAVY;for(const a of B2){const d=dy(a[4]);c.fillRect(a[0]-2,a[1]+d-2,7,7);c.fillRect(a[0],a[1]+d,7,7);}
+  c.fillStyle='#e0486a';for(const a of B2)c.fillRect(a[0]+2,a[1]+dy(a[4])+2,3,3);
+  c.fillStyle='#fff';for(const a of B2)c.fillRect(a[0],a[1]+dy(a[4]),3,3);};
+})();
+duoDraw(0.05);window.__duoDraw=duoDraw;
+
 /* ---------- layout ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let stat=document.createElement('canvas'),U=30,ox=0,oy=0,dpr=1;
 function layout(){const w=innerWidth,h=innerHeight,body=document.body;
- body.classList.toggle('land',w>h*1.05);
+ body.classList.toggle('land',w>h*1.05);duoCheck();
  const touchDev=('ontouchstart' in window)||navigator.maxTouchPoints>0;
  const show=S.pad==='on'||(S.pad==='auto'&&touchDev&&!padUsed);
  body.classList.toggle('nopad',!show);body.classList.toggle('swap',!!S.swap);body.classList.toggle('dpad',S.style==='dpad');
