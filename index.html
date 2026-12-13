@@ -503,12 +503,12 @@ body.land #spiceBtn{--d:clamp(78px,18vh,108px);margin-bottom:10px}
 
 <div id="err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#7a1f1f;color:#fff;font:600 13px system-ui,sans-serif;padding:10px 12px;border-radius:10px"></div>
 <script>
-window.addEventListener('error',function(e){var d=document.getElementById('err');if(d&&e&&e.message){d.style.display='block';d.textContent='Game error: '+e.message+' (line '+(e.lineno||'?')+'). Please send this message to Claude.';}});
+window.addEventListener('error',function(e){var d=document.getElementById('err');if(!e||!e.message)return;if(e.message==='Script error.'||(!e.filename&&!e.lineno))return;if(d){d.style.display='block';d.textContent='Game error: '+e.message+' (line '+(e.lineno||'?')+'). Please send this message to Claude.';}});
 </script>
 <script>
 (()=>{'use strict';
 {const nj=document.getElementById('nojs');if(nj)nj.remove();}
-const VERSION='1.7';
+const VERSION='1.8';
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e=>e.textContent=VERSION);
 
