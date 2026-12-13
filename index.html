@@ -367,7 +367,7 @@ window.addEventListener('error',function(e){var d=document.getElementById('err')
 <script>
 (()=>{'use strict';
 {const nj=document.getElementById('nojs');if(nj)nj.remove();}
-const VERSION='1.5';
+const VERSION='1.6';
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e=>e.textContent=VERSION);
 
@@ -584,7 +584,7 @@ function gameOver(){G.state='over';const nb=G.score>=best&&G.score>0;if(G.score>
 
 /* ---------- sound ---------- */
 let AC=null;
-function wake(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}}
+function wake(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}if(typeof musicRoute==='function')musicRoute();}
 function tone(f,d,type,v,slide,delay){if(!S.sound||!AC)return;try{const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
  o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d);
  g.gain.setValueAtTime(v||0.05,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.03);}catch(e){}}
@@ -603,7 +603,8 @@ const sfx={
 };
 
 /* ---------- theme song ---------- */
-const bgm=$('bgm');try{bgm.volume=0.6}catch(e){}
+const bgm=$('bgm'),MUSIC_VOL=0.28;let musicGain=null;try{bgm.volume=MUSIC_VOL}catch(e){}
+function musicRoute(){if(musicGain||!AC)return;try{const src=AC.createMediaElementSource(bgm);musicGain=AC.createGain();musicGain.gain.value=MUSIC_VOL;src.connect(musicGain);musicGain.connect(AC.destination);try{bgm.volume=1}catch(e){}}catch(e){musicGain=null;}}
 function music(){const want=S.music&&!document.hidden&&!anyWin()&&(G.state==='ready'||G.state==='play'||G.state==='dying'||G.state==='clear');
  if(want&&bgm.paused){const pr=bgm.play();if(pr&&pr.catch)pr.catch(()=>{});}else if(!want&&!bgm.paused)bgm.pause();}
 
@@ -912,7 +913,7 @@ function frame(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;pollPad();
  music();try{render();}catch(e){showErr(e);}requestAnimationFrame(frame);}
 /* attract-mode board behind the title */
 G.pieces=makePieces(B);syncSet();hud();layout();syncTitle();requestAnimationFrame(frame);
-window.__lkat={G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
+window.__lkat={get musicGain(){return musicGain},bgm,G,S,kb,plateY,get B(){return B},build,connected,makePieces,startLevel,newGame,update,doSpice,In,layout,play};
 })();
 </script>
 </body>
